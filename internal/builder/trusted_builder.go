@@ -95,18 +95,7 @@ func IsKnownTrustedBuilder(builderName string) bool {
 	if err != nil {
 		return false
 	}
-
-	for _, trustedBuilderName := range TrustedBuilders {
-		trustedBuilderReference, err := name.ParseReference(trustedBuilderName, name.WithDefaultTag(""))
-		if err != nil {
-			continue
-		}
-		if referencesMatch(builderReference, trustedBuilderReference) {
-			return true
-		}
-	}
-
-	return false
+	return matchesAnyKnownTrustedBuilder(builderReference)
 }
 
 func IsTrustedBuilder(cfg config.Config, builderName string) (bool, error) {
@@ -115,14 +104,12 @@ func IsTrustedBuilder(cfg config.Config, builderName string) (bool, error) {
 		return false, err
 	}
 
-	trustedBuilderNames := make([]string, len(TrustedBuilders))
-	copy(trustedBuilderNames, TrustedBuilders)
-	for _, trustedBuilder := range cfg.TrustedBuilders {
-		trustedBuilderNames = append(trustedBuilderNames, trustedBuilder.Name)
+	if matchesAnyKnownTrustedBuilder(builderReference) {
+		return true, nil
 	}
 
-	for _, trustedBuilderName := range trustedBuilderNames {
-		trustedBuilderReference, err := name.ParseReference(trustedBuilderName, name.WithDefaultTag(""))
+	for _, trustedBuilder := range cfg.TrustedBuilders {
+		trustedBuilderReference, err := name.ParseReference(trustedBuilder.Name, name.WithDefaultTag(""))
 		if err != nil {
 			return false, err
 		}
@@ -132,6 +119,19 @@ func IsTrustedBuilder(cfg config.Config, builderName string) (bool, error) {
 	}
 
 	return false, nil
+}
+
+func matchesAnyKnownTrustedBuilder(builderReference name.Reference) bool {
+	for _, trustedBuilder := range TrustedBuilders {
+		trustedBuilderReference, err := name.ParseReference(trustedBuilder, name.WithDefaultTag(""))
+		if err != nil {
+			continue
+		}
+		if referencesMatch(builderReference, trustedBuilderReference) {
+			return true
+		}
+	}
+	return false
 }
 
 // referencesMatch reports whether builderReference is trusted by trustedBuilderReference.
